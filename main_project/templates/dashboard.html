@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Dashboard</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        body {
+            font-family: Arial;
+            background: #f4f6f9;
+            margin: 0;
+        }
+
+        .navbar {
+            background: #343a40;
+            color: white;
+            padding: 15px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .container {
+            padding: 20px;
+        }
+
+        .btn {
+            padding: 8px 12px;
+            border-radius: 5px;
+            text-decoration: none;
+            color: white;
+            margin: 2px;
+            display: inline-block;
+        }
+
+        .btn-add { background: green; }
+        .btn-logout { background: red; }
+        .btn-marks { background: orange; }
+        .btn-view { background: blue; }
+        .btn-edit { background: purple; }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            margin-top: 20px;
+        }
+
+        th, td {
+            padding: 10px;
+            border: 1px solid #ccc;
+            text-align: center;
+        }
+
+        th {
+            background: #007bff;
+            color: white;
+        }
+
+        .card {
+            background: white;
+            padding: 15px;
+            margin-top: 20px;
+            border-radius: 10px;
+            box-shadow: 0px 0px 10px rgba(0,0,0,0.1);
+        }
+
+        .chart-wrapper {
+            width: 300px;
+            height: 200px;
+            margin: auto;
+        }
+
+        .pie-wrapper {
+            width: 220px;
+            height: 220px;
+            margin: auto;
+        }
+
+        canvas {
+            width: 100% !important;
+            height: 100% !important;
+        }
+
+        body.dark {
+            background: #121212;
+            color: white;
+        }
+
+        body.dark .card {
+            background: #1e1e1e;
+        }
+
+        body.dark table {
+            background: #1e1e1e;
+            color: white;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="navbar">
+    <h2>Student Dashboard</h2>
+    <button onclick="toggleDark()">🌙</button>
+    <a href="/logout" class="btn btn-logout">Logout</a>
+</div>
+
+<div class="container">
+
+    <a href="/add_student" class="btn btn-add">+ Add Student</a>
+
+    <!-- 🔍 SEARCH -->
+    <form method="GET" action="/dashboard" style="margin-top:15px;">
+        <input type="text" name="search" placeholder="Search student">
+        <button type="submit">Search</button>
+    </form>
+
+    <!-- 📊 CARDS -->
+    <div class="card">
+        <p><b>Total Students:</b> {{ data|length }}</p>
+        <p><b>Topper:</b> {{ data[0].name if data else 'N/A' }}</p>
+        <p><b>Average Marks:</b> {{ avg_marks }}</p>
+    </div>
+
+    <!-- 📊 BAR CHART -->
+    <div class="card">
+        <h4 style="text-align:center;">Student Performance</h4>
+        <div class="chart-wrapper">
+            <canvas id="barChart"></canvas>
+        </div>
+    </div>
+
+    <!-- 📋 TABLE -->
+    <table>
+        <tr>
+            <th>ID</th>
+            <th>Name</th>
+            <th>Photo</th>
+            <th>Total</th>
+            <th>Rank</th>
+            <th>%</th>
+            <th>Grade</th>
+            <th>Actions</th>
+        </tr>
+
+        {% for s in data %}
+        <tr>
+            <td>{{ s.id }}</td>
+            <td>{{ s.name }}</td>
+            <td>
+                {% if s.photo %}
+                 <img src="{{ url_for('static', filename='uploads/' + s.photo) }}" width="50" height="50" style="border-radius:50%;">
+                {% else %}
+                No Image
+                {% endif %}
+            </td>
+            <td>{{ s.total }}</td>
+            <td>🏆 {{ s.rank }}</td>
+            <td>{{ s.percentage }}%</td>
+            <td style="color:{% if s.grade == 'Fail' %}red{% else %}green{% endif %}">
+                {{ s.grade }}
+            </td>
+            <td>
+                <a href="/add_marks/{{ s.id }}" class="btn btn-marks">Add Marks</a>
+
+                <!-- ✅ EDIT NAME -->
+                <a href="/edit_student/{{ s.id }}" class="btn btn-edit">Edit Name</a>
+
+                <!-- ✅ EDIT MARKS -->
+                {% if s.mark_id %}
+                    <a href="/edit_marks/{{ s.mark_id }}" class="btn btn-edit">Edit Marks</a>
+                {% endif %}
+
+                <a href="/result/{{ s.id }}" class="btn btn-view">View</a>
+                <a href="/delete_student/{{ s.id }}" class="btn btn-logout">Delete</a>
+            </td>
+        </tr>
+        {% endfor %}
+    </table>
+
+    <!-- 🥧 PIE CHART -->
+    <div class="card">
+        <h4 style="text-align:center;">Subject-wise Performance</h4>
+        <div class="pie-wrapper">
+            <canvas id="subjectChart"></canvas>
+        </div>
+    </div>
+
+</div>
+
+<!-- 📊 BAR CHART -->
+<script>
+new Chart(document.getElementById('barChart'), {
+    type: 'bar',
+    data: {
+        labels: {{ data | map(attribute='name') | list | tojson }},
+        datasets: [{
+            label: 'Total Marks',
+            data: {{ data | map(attribute='total') | list | tojson }},
+            backgroundColor: '#4facfe'
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false
+    }
+});
+</script>
+
+<!-- 🥧 PIE CHART -->
+<script>
+const subLabels = {{ subjects | tojson }};
+const subData = {{ totals | tojson }};
+
+new Chart(document.getElementById('subjectChart'), {
+    type: 'doughnut',
+    data: {
+        labels: subLabels,
+        datasets: [{
+            data: subData
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: { position: 'bottom' }
+        }
+    }
+});
+</script>
+
+<script>
+function toggleDark() {
+    document.body.classList.toggle("dark");
+}
+</script>
+
+</body>
+</html>

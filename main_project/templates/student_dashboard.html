@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Student Dashboard</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: #eef2f7;
+            margin: 0;
+            transition: 0.3s;
+        }
+
+        .dark {
+            background: #1e1e2f;
+            color: white;
+        }
+
+        .navbar {
+            background: #2c3e50;
+            color: white;
+            padding: 15px 30px;
+            font-size: 20px;
+        }
+
+        .logout {
+            float: right;
+            margin-left: 20px;
+            color: white;
+            text-decoration: none;
+        }
+
+        .toggle {
+            float: right;
+            cursor: pointer;
+        }
+
+        .container {
+            width: 85%;
+            margin: 30px auto;
+        }
+
+        .card {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0px 4px 15px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+
+        .dark .card {
+            background: #2c2c3c;
+        }
+
+        .profile {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .profile img {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+        }
+
+        .stats {
+            display: flex;
+            gap: 20px;
+        }
+
+        .box {
+            flex: 1;
+            padding: 20px;
+            border-radius: 10px;
+            color: white;
+            text-align: center;
+        }
+
+        .total { background: #3498db; }
+        .avg { background: #27ae60; }
+        .grade { background: #9b59b6; }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th {
+            background: #3498db;
+            color: white;
+            padding: 10px;
+        }
+
+        td {
+            padding: 10px;
+            text-align: center;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .dark td {
+            border-color: #555;
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 10px 15px;
+            background: #e67e22;
+            color: white;
+            border-radius: 5px;
+            text-decoration: none;
+            margin-top: 10px;
+        }
+
+        .progress-bar {
+            background: #ddd;
+            border-radius: 20px;
+            overflow: hidden;
+        }
+
+        .progress {
+            height: 20px;
+            background: #27ae60;
+            width: {{ avg }}%;
+            text-align: center;
+            color: white;
+        }
+
+    </style>
+</head>
+
+<body id="body">
+
+<div class="navbar">
+    🎓 Student Dashboard
+
+    <span class="toggle" onclick="toggleMode()">🌙</span>
+    <a href="/logout" class="logout">Logout</a>
+</div>
+
+<div class="container">
+
+    <!-- PROFILE -->
+    <div class="card profile">
+    {% if student.photo %}
+        <img src="{{ url_for('static', filename='uploads/' + student.photo) }}" 
+             style="width:100px; height:100px; border-radius:50%; object-fit:cover;">
+    {% else %}
+        <img src="https://cdn-icons-png.flaticon.com/512/3135/3135715.png">
+    {% endif %}
+
+    <div>
+        <h2>{{ student.name }}</h2>
+    </div>
+</div>
+    <!-- STATS -->
+    <div class="stats">
+        <div class="box total">
+            <h3>Total</h3>
+            <p>{{ total }}</p>
+        </div>
+
+        <div class="box avg">
+            <h3>Average</h3>
+            <p>{{ avg }}</p>
+        </div>
+
+        <div class="box grade">
+            <h3>Grade</h3>
+            <p>
+                {% if avg >= 90 %} A
+                {% elif avg >= 75 %} B
+                {% elif avg >= 50 %} C
+                {% else %} Fail
+                {% endif %}
+            </p>
+        </div>
+    </div>
+
+    <!-- PROGRESS -->
+    <div class="card">
+        <h3>Performance</h3>
+        <div class="progress-bar">
+            <div class="progress">{{ avg }}%</div>
+        </div>
+    </div>
+
+    <!-- TABLE -->
+    <div class="card">
+        <h3>Your Marks</h3>
+        <table>
+            <tr>
+                <th>Subject</th>
+                <th>Marks</th>
+            </tr>
+
+            {% for m in marks %}
+            <tr>
+                <td>{{ m.subject }}</td>
+                <td>{{ m.marks }}</td>
+            </tr>
+            {% endfor %}
+        </table>
+    </div>
+
+    <!-- CHART -->
+    <div class="card">
+        <h3>Marks Chart</h3>
+        <canvas id="chart"></canvas>
+    </div>
+
+</div>
+
+<script>
+function toggleMode() {
+    document.getElementById("body").classList.toggle("dark");
+}
+
+const labels = [{% for m in marks %}"{{ m.subject }}",{% endfor %}];
+const data = [{% for m in marks %}{{ m.marks }},{% endfor %}];
+
+new Chart(document.getElementById('chart'), {
+    type: 'bar',
+    data: {
+        labels: labels,
+        datasets: [{
+            label: 'Marks',
+            data: data
+        }]
+    }
+});
+</script>
+
+</body>
+</html>
